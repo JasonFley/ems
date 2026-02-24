@@ -6,11 +6,11 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
-
 #include <modbus/modbus.h>
-
 #include "modbus/connect/rtu.h"
 #include "modbus/connect/tcp.h"
+
+// const 修饰入参表明 只读不做修改，防止误修改，避免不必要的拷贝
 
 namespace modbus::execute {
     namespace {
@@ -21,7 +21,7 @@ namespace modbus::execute {
             return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
         }
 
-        ExecuteOutcome MakeError(ErrorType type, const std::string &message) {
+        ExecuteOutcome MakeError(const ErrorType type, const std::string &message) {
             ExecuteOutcome outcome;
             outcome.error = ExecuteError{type, message};
             return outcome;
@@ -58,13 +58,13 @@ namespace modbus::execute {
             }
         }
 
-        std::uint16_t SwapRegisterBytes(std::uint16_t reg) {
+        std::uint16_t SwapRegisterBytes(const std::uint16_t reg) {
             return static_cast<std::uint16_t>(((reg & 0xFF) << 8) | ((reg >> 8) & 0xFF));
         }
 
         std::vector<std::uint16_t> ApplyByteOrderPattern(const std::uint16_t *registers,
-                                                         std::size_t count,
-                                                         ByteOrder order) {
+                                                         const std::size_t count,
+                                                         const ByteOrder order) {
             std::vector<std::uint16_t> result;
             result.reserve(count);
             switch (order) {
@@ -96,13 +96,13 @@ namespace modbus::execute {
             return result;
         }
 
-        std::uint32_t ApplyByteOrderU32(const std::uint16_t *registers, std::uint8_t order) {
+        std::uint32_t ApplyByteOrderU32(const std::uint16_t *registers, const std::uint8_t order) {
             const auto processed = ApplyByteOrderPattern(registers, 2, ByteOrderFromU8(order));
             return (static_cast<std::uint32_t>(processed[0]) << 16) |
                    static_cast<std::uint32_t>(processed[1]);
         }
 
-        std::uint64_t ApplyByteOrderU64(const std::uint16_t *registers, std::uint8_t order) {
+        std::uint64_t ApplyByteOrderU64(const std::uint16_t *registers, const std::uint8_t order) {
             const auto processed = ApplyByteOrderPattern(registers, 4, ByteOrderFromU8(order));
             return (static_cast<std::uint64_t>(processed[0]) << 48) |
                    (static_cast<std::uint64_t>(processed[1]) << 32) |
@@ -111,10 +111,10 @@ namespace modbus::execute {
         }
 
         std::uint64_t ExtractBitsFromRegisters(const std::uint16_t *registers,
-                                               std::size_t count,
-                                               std::uint16_t bit_position,
-                                               std::uint16_t bit_len) {
-            if (bit_len == 0 || count == 0) {
+                                               const std::size_t count,
+                                               const std::uint16_t bit_position,
+                                               const std::uint16_t bit_len) {
+            if (bit_len == 0) {
                 return 0;
             }
             std::uint64_t all_bits = 0;
@@ -131,7 +131,7 @@ namespace modbus::execute {
             return (all_bits >> bit_position) & mask;
         }
 
-        std::int64_t SignExtend(std::uint64_t value, std::uint8_t bit_len) {
+        std::int64_t SignExtend(const std::uint64_t value, const std::uint8_t bit_len) {
             if (bit_len == 0 || bit_len >= 64) {
                 return static_cast<std::int64_t>(value);
             }
@@ -251,7 +251,7 @@ namespace modbus::execute {
     } // namespace
 
     bool ShouldCollect(const protocol::ModbusRequest &req,
-                       std::int64_t now_ms,
+                       const std::int64_t now_ms,
                        const CollectTimeState &state) {
         if (req.points.empty()) {
             return true;
@@ -272,7 +272,7 @@ namespace modbus::execute {
     }
 
     void UpdateCollectTime(const protocol::ModbusRequest &req,
-                           std::int64_t now_ms,
+                           const std::int64_t now_ms,
                            CollectTimeState *state) {
         if (!state || req.points.empty()) {
             return;
@@ -282,20 +282,20 @@ namespace modbus::execute {
     }
 
     ExecuteOutcome ExecuteRtuRequest(const protocol::ModbusRequest &req,
-                                     std::chrono::milliseconds timeout,
-                                     bool debug_flag) {
+                                     const std::chrono::milliseconds timeout,
+                                     const bool debug_flag) {
         return ExecuteByPath(req, timeout, debug_flag, connect::rtu::Manager());
     }
 
     ExecuteOutcome ExecuteTcpRequest(const protocol::ModbusRequest &req,
-                                     std::chrono::milliseconds timeout,
-                                     bool debug_flag) {
+                                     const std::chrono::milliseconds timeout,
+                                     const bool debug_flag) {
         return ExecuteByPath(req, timeout, debug_flag, connect::tcp::Manager());
     }
 
     std::vector<TsData> ParseCoilsData(const std::vector<std::uint8_t> &data,
                                        const protocol::ModbusRequest &req,
-                                       std::int64_t timestamp_ms) {
+                                       const std::int64_t timestamp_ms) {
         std::vector<TsData> result;
         result.reserve(req.points.size());
         for (const auto &point: req.points) {

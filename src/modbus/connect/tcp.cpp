@@ -1,8 +1,6 @@
 #include "logging/logging.h"
 #include "modbus/connect/tcp.h"
-
 #include <cerrno>
-
 #include <modbus/modbus.h>
 
 namespace modbus::connect::tcp {
@@ -14,20 +12,11 @@ namespace modbus::connect::tcp {
 
     namespace {
         // 将 host:port 或 [ipv6]:port 拆解成 host 和 port。
-        bool ParseSocketAddress(std::string_view socket_address,
+        bool ParseSocketAddress(const std::string_view socket_address,
                                 std::string *host,
                                 int *port,
                                 std::string *error) {
-            if (!host || !port) {
-                if (error) {
-                    *error = "output pointer is null";
-                }
-                return false;
-            }
             if (socket_address.empty()) {
-                if (error) {
-                    *error = "socket address is empty";
-                }
                 return false;
             }
 
@@ -37,9 +26,6 @@ namespace modbus::connect::tcp {
                 auto end = socket_address.find(']');
                 if (end == std::string_view::npos || end + 1 >= socket_address.size() ||
                     socket_address[end + 1] != ':') {
-                    if (error) {
-                        *error = "socket address format is invalid";
-                    }
                     return false;
                 }
                 host_view = socket_address.substr(1, end - 1);
@@ -47,9 +33,6 @@ namespace modbus::connect::tcp {
             } else {
                 auto pos = socket_address.rfind(':');
                 if (pos == std::string_view::npos || pos == 0 || pos + 1 >= socket_address.size()) {
-                    if (error) {
-                        *error = "socket address format is invalid";
-                    }
                     return false;
                 }
                 host_view = socket_address.substr(0, pos);
@@ -57,9 +40,6 @@ namespace modbus::connect::tcp {
             }
 
             if (host_view.empty() || port_view.empty()) {
-                if (error) {
-                    *error = "socket address format is invalid";
-                }
                 return false;
             }
 
@@ -68,22 +48,13 @@ namespace modbus::connect::tcp {
                 size_t idx = 0;
                 parsed_port = std::stoi(std::string(port_view), &idx);
                 if (idx != port_view.size()) {
-                    if (error) {
-                        *error = "socket address port is invalid";
-                    }
                     return false;
                 }
             } catch (...) {
-                if (error) {
-                    *error = "socket address port is invalid";
-                }
                 return false;
             }
 
             if (parsed_port <= 0 || parsed_port > 65535) {
-                if (error) {
-                    *error = "socket address port out of range";
-                }
                 return false;
             }
 
@@ -95,7 +66,7 @@ namespace modbus::connect::tcp {
 
     // 使用 libmodbus 按 socket_address 建立 TCP 连接。
     std::optional<ConnectOutcome> TcpConnector::Connect(const TcpParam &param,
-                                                        std::string *error) const {
+                                                        std::string *error) {
         std::string host;
         int port = 0;
         std::string parse_error;

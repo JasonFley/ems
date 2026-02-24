@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdint>
 #include <optional>
 #include <string>
 #include <variant>
@@ -14,7 +13,7 @@ namespace modbus {
     };
 
     // 将数据库中的整数值转换为协议类型。
-    inline std::optional<ProtocolType> convert_from_db(std::int32_t value) {
+    inline std::optional<ProtocolType> convert_from_db(const std::int32_t value) {
         switch (value) {
             case 1:
                 return ProtocolType::RTU;
@@ -62,7 +61,7 @@ namespace modbus {
     };
 
     // 返回某个数据类型对应的 Modbus 寄存器数量。
-    inline int RegisterCount(DataType type) {
+    inline int RegisterCount(const DataType type) {
         switch (type) {
             case DataType::BOOL:
             case DataType::U16:
@@ -136,7 +135,7 @@ namespace modbus {
         bool IsRtu() const { return std::holds_alternative<RtuConnection>(config); }
         bool IsTcp() const { return std::holds_alternative<TcpConnection>(config); }
 
-        // 获取当前配置（不做类型检查，需先 IsRtu/IsTcp）。
+        // 获取当前配置（不做类型检查，需先 IsRtu/IsTcp）
         const RtuConnection &AsRtu() const { return std::get<RtuConnection>(config); }
         const TcpConnection &AsTcp() const { return std::get<TcpConnection>(config); }
     };

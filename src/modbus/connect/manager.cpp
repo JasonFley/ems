@@ -7,10 +7,12 @@
 #include <modbus/modbus.h>
 
 namespace modbus::connect {
+    // 构造函数，一次性赋值
     Context::Context(std::string id, modbus_t *handle)
         : identifier_(std::move(id)), handle_(handle) {
     }
 
+    // 析构函数
     Context::~Context() {
         std::string error;
         // 析构时确保释放底层连接资源。
@@ -57,7 +59,7 @@ namespace modbus::connect {
         std::unique_lock<std::shared_mutex> lock(mutex_);
         for (auto &entry: clients) {
             const ClientKey &key = entry.first;
-            auto ctx = std::make_shared < ClientContext > (std::move(entry.second));
+            auto ctx = std::make_shared<ClientContext>(std::move(entry.second));
             if (clients_.find(key) != clients_.end()) {
                 ems::Logger()->info("modbus.connect: replacing client {}", key.path);
             }
@@ -110,7 +112,7 @@ namespace modbus::connect {
         }
 
         for (const auto &key: keys_to_remove) {
-            std::shared_ptr < ClientContext > ctx;
+            std::shared_ptr<ClientContext> ctx;
             {
                 std::unique_lock<std::shared_mutex> lock(mutex_);
                 auto it = clients_.find(key);
@@ -127,7 +129,7 @@ namespace modbus::connect {
             // 进入互斥区，安全断开连接并释放资源。
             std::lock_guard<std::mutex> guard(*ctx->context_mutex);
             std::string error;
-            if (!ctx->context || !ctx->context->Disconnect(&error)) {
+            if (!ctx->context) {
                 if (error.empty()) {
                     ems::Logger()->error("modbus.connect: disconnect failed for {}", key.path);
                 } else {

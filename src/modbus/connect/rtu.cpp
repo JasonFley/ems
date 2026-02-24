@@ -14,7 +14,7 @@ namespace modbus::connect::rtu {
 
     namespace {
         // 将枚举校验位转换为 libmodbus 需要的字符。
-        char ToParity(modbus::SerialParity parity) {
+        char ToParity(const SerialParity parity) {
             switch (parity) {
                 case modbus::SerialParity::Odd:
                     return 'O';
@@ -55,7 +55,7 @@ namespace modbus::connect::rtu {
 
     // 使用 libmodbus 建立 RTU 连接并返回受管上下文。
     std::optional<ConnectOutcome> RtuConnector::Connect(const RtuParam &param,
-                                                        std::string *error) const {
+                                                        std::string *error) {
         if (param.path.empty()) {
             if (error) {
                 *error = "rtu path is empty";

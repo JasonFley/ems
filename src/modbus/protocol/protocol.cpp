@@ -10,6 +10,7 @@
 namespace modbus::protocol {
     namespace {
         // 单个请求允许的最大寄存器数量（协议限制）。
+        // constexpr 要求在编译器期计算出来
         constexpr std::uint16_t kMaxRegistersPerRequest = 123;
 
         // 以路径、从站地址、轮询周期与功能码为分组键。
@@ -19,6 +20,8 @@ namespace modbus::protocol {
             std::uint32_t polling_interval = 0;
             std::uint8_t function_code = 0;
 
+            // 运算符重载，自定义类型，便于 结构体比较，不需要写多个字段逐个比较，
+            // 搭配 STL 容器使用，unordered_map,map,sort,find
             bool operator==(const GroupKey &other) const {
                 return path == other.path && address == other.address &&
                        polling_interval == other.polling_interval &&
@@ -29,10 +32,10 @@ namespace modbus::protocol {
         // GroupKey 的哈希函数，便于作为 unordered_map 的 key。
         struct GroupKeyHash {
             std::size_t operator()(const GroupKey &key) const {
-                std::size_t h1 = std::hash<std::string>{}(key.path);
-                std::size_t h2 = std::hash<std::uint8_t>{}(key.address);
-                std::size_t h3 = std::hash<std::uint32_t>{}(key.polling_interval);
-                std::size_t h4 = std::hash<std::uint8_t>{}(key.function_code);
+                const std::size_t h1 = std::hash<std::string>{}(key.path);
+                const std::size_t h2 = std::hash<std::uint8_t>{}(key.address);
+                const std::size_t h3 = std::hash<std::uint32_t>{}(key.polling_interval);
+                const std::size_t h4 = std::hash<std::uint8_t>{}(key.function_code);
                 return (((h1 ^ (h2 << 1)) >> 1) ^ (h3 << 1)) ^ (h4 << 2);
             }
         };
@@ -46,15 +49,12 @@ namespace modbus::protocol {
         };
 
         // 统一输出告警信息。
-void Warn(std::string_view message) {
-    ems::Logger()->warn("modbus.protocol: {}", message);
-}
+        void Warn(std::string_view message) {
+            ems::Logger()->warn("modbus.protocol: {}", message);
+        }
 
         // 从点位连接配置中提取访问路径（RTU 或 TCP）。
         bool GetPathForPoint(const Point &point, std::string *path) {
-            if (!path) {
-                return false;
-            }
             if (point.connection_config.IsRtu()) {
                 *path = point.connection_config.AsRtu().path;
                 return true;
@@ -163,9 +163,9 @@ void Warn(std::string_view message) {
     }
 
     // 生成某个设备的请求队列：分组 -> 合并范围 -> 切片 -> 构建请求。
-    RequestQueue GenerateRequest(std::string_view identifier,
+    RequestQueue GenerateRequest(const std::string_view identifier,
                                  const std::vector<Point> &points,
-                                 ProtocolType protocol_type) {
+                                 const ProtocolType protocol_type) {
         std::unordered_map<GroupKey, std::vector<RegisterRange>, GroupKeyHash> grouped;
 
         for (const auto &point: points) {

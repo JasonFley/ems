@@ -37,7 +37,7 @@ namespace modbus::connect {
     /// 封装 libmodbus 句柄，析构时确保关闭并释放资源。
     class Context {
     public:
-        // 构造函数：可传入标识与已有句柄。
+        // 构造函数：可传入标识与已有句柄，拷贝构造函数一般都默认加上 explicit
         explicit Context(std::string id = {}, modbus_t *handle = nullptr);
 
         ~Context();
