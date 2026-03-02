@@ -3,8 +3,8 @@
 #include <thread>
 
 namespace ems::launch {
-    // ==================== ConfigChangeChannel ====================
 
+    // ==================== ConfigChangeChannel ====================
     bool ConfigChangeChannel::Send(ConfigChange changes) {
         std::lock_guard<std::mutex> lock(mutex_);
         if (closed_) {

@@ -14,8 +14,10 @@ namespace ems::launch {
         TaskManagerRunner(std::shared_ptr<TaskManager> manager,
                           std::shared_ptr<ConfigChangeChannel> channel);
 
-        // 阻塞运行，直到 Stop 或通道关闭。
         void Run();
+
+        // 阻塞运行，直到 Stop 或通道关闭。
+        void Run() const;
 
         // 请求停止运行循环。
         void Stop();

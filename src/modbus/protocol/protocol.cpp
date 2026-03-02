@@ -74,6 +74,7 @@ namespace modbus::protocol {
             }
 
             std::vector<RegisterRange> sorted = ranges;
+            // C++ lambda 表达式
             std::sort(sorted.begin(), sorted.end(),
                       [](const RegisterRange &a, const RegisterRange &b) {
                           return a.start < b.start;
@@ -84,9 +85,11 @@ namespace modbus::protocol {
             std::uint16_t current_end = sorted.front().end;
 
             for (std::size_t i = 1; i < sorted.size(); ++i) {
+                // static_cast 是静态类型转换
                 if (sorted[i].start <= static_cast<std::uint16_t>(current_end + 1)) {
                     current_end = std::max(current_end, sorted[i].end);
                 } else {
+                    // emplace_back 是指在 vector后方零拷贝的追加一个函数
                     merged.emplace_back(current_start, current_end);
                     current_start = sorted[i].start;
                     current_end = sorted[i].end;
@@ -98,8 +101,8 @@ namespace modbus::protocol {
 
         // 将一个连续范围按最大长度切分为多个请求片段。
         std::vector<std::pair<std::uint16_t, std::uint16_t> > ChunkRange(
-            std::uint16_t start,
-            std::uint16_t end) {
+            const std::uint16_t start,
+            const std::uint16_t end) {
             std::vector<std::pair<std::uint16_t, std::uint16_t> > chunks;
             if (start > end) {
                 return chunks;
@@ -123,9 +126,12 @@ namespace modbus::protocol {
         }
 
         // 收集与指定寄存器区间相交的点位列表。
+        // auto 用法推荐在类型或变量名过长的时候使用
+        // for 循环遍历的时候
+        // lambda 表达式
         std::vector<Point> CollectPoints(const std::vector<RegisterRange> &ranges,
-                                         std::uint16_t start,
-                                         std::uint16_t end) {
+                                         const std::uint16_t start,
+                                         const std::uint16_t end) {
             std::vector<Point> points;
             for (const auto &range: ranges) {
                 if (range.start <= end && range.end >= start) {
@@ -190,7 +196,7 @@ namespace modbus::protocol {
             }
 
             // 将点位转为寄存器范围并按分组键汇总。
-            std::uint16_t data_type_size =
+            const std::uint16_t data_type_size =
                     static_cast<std::uint16_t>(RegisterCount(data_type));
             RegisterRange range;
             range.start = point.register_address;
