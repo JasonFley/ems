@@ -63,15 +63,15 @@ if (WIN32)
 endif ()
 
 add_library(modbus_protocol
-        src/modbus/connect/manager.cpp
-        src/modbus/connect/rtu.cpp
-        src/modbus/connect/tcp.cpp
-        src/modbus/protocol/protocol.cpp
-        src/modbus/protocol/rtu.cpp
-        src/modbus/protocol/tcp.cpp
+        src/modbus/transport/channel.cpp
+        src/modbus/transport/rtu_channel.cpp
+        src/modbus/transport/tcp_channel.cpp
+        src/modbus/protocol/parser.cpp
+        src/modbus/protocol/rtu_parser.cpp
+        src/modbus/protocol/tcp_parser.cpp
         src/modbus/execute/execute.cpp
-        src/modbus/execute/rtu.cpp
-        src/modbus/execute/tcp.cpp
+        src/modbus/execute/rtu_execute.cpp
+        src/modbus/execute/tcp_execute.cpp
         src/launch/config_watcher.cpp
         src/launch/task_manager.cpp
         src/task/modbus.cpp

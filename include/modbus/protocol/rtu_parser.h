@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 #include "modbus/point/point.h"
-#include "modbus/protocol/protocol.h"
+#include "modbus/protocol/parser.h"
 
 namespace modbus::protocol::rtu {
     // RTU 请求分组键：用于将点位合并为同一请求。

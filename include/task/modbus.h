@@ -14,9 +14,9 @@
 #include <utility>
 #include <vector>
 
-#include "modbus/connect/manager.h"
+#include "modbus/transport/channel.h"
 #include "modbus/point/point.h"
-#include "modbus/protocol/protocol.h"
+#include "modbus/protocol/parser.h"
 
 namespace ems::launch {
     // 配置变更类型：用于任务调度的增删改识别。

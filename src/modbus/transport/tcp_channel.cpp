@@ -1,5 +1,5 @@
 #include "logging/logging.h"
-#include "modbus/connect/tcp.h"
+#include "modbus/transport/tcp_channel.h"
 #include <cerrno>
 #include <modbus/modbus.h>
 

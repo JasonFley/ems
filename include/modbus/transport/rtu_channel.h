@@ -3,7 +3,7 @@
 #include <optional>
 #include <string>
 
-#include "modbus/connect/manager.h"
+#include "modbus/transport/channel.h"
 #include "modbus/point/point.h"
 
 namespace modbus::connect::rtu {
@@ -11,12 +11,12 @@ namespace modbus::connect::rtu {
     using RtuParam = RtuConnection;
 
     // RTU 连接管理器的单例入口。
-    ConnectionManager &Manager();
+    channel::ConnectionManager &Manager();
 
     class RtuConnector {
     public:
         // 使用 RTU 参数建立连接，成功返回连接结果。
-        static std::optional<ConnectOutcome> Connect(const RtuParam &param,
-                                                     std::string *error);
+        static std::optional<channel::ConnectOutcome> Connect(const RtuParam &param,
+                                                              std::string *error);
     };
 } // namespace modbus::connect::rtu

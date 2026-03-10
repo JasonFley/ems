@@ -1,5 +1,5 @@
 #include "logging/logging.h"
-#include "modbus/protocol/protocol.h"
+#include "modbus/protocol/parser.h"
 
 #include <algorithm>
 #include <limits>

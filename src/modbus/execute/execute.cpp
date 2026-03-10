@@ -7,8 +7,8 @@
 #include <cstring>
 #include <limits>
 #include <modbus/modbus.h>
-#include "modbus/connect/rtu.h"
-#include "modbus/connect/tcp.h"
+#include "modbus/transport/rtu_channel.h"
+#include "modbus/transport/tcp_channel.h"
 
 // const 修饰入参表明 只读不做修改，防止误修改，避免不必要的拷贝
 

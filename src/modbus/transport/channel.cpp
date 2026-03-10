@@ -1,34 +1,29 @@
 #include "logging/logging.h"
-#include "modbus/connect/manager.h"
+#include "modbus/transport/channel.h"
 
 #include <chrono>
 #include <thread>
 
 #include <modbus/modbus.h>
 
-namespace modbus::connect {
-    // 构造函数，一次性赋值
+namespace modbus::channel {
+
+    // 构造函数，初始构造
     Context::Context(std::string id, modbus_t *handle)
         : identifier_(std::move(id)), handle_(handle) {
     }
 
     // 析构函数
-    Context::~Context() {
-        std::string error;
-        // 析构时确保释放底层连接资源。
-        Disconnect(&error);
+    Context::~Context() noexcept {
+        Disconnect();
     }
 
-    bool Context::Disconnect(const std::string *error) {
-        (void) error;
-        if (!handle_) {
-            return true;
+    void Context::Disconnect() noexcept {
+        if (handle_) {
+            modbus_close(handle_);
+            modbus_free(handle_);
+            handle_ = nullptr;
         }
-        // 关闭连接并释放 libmodbus 句柄。
-        modbus_close(handle_);
-        modbus_free(handle_);
-        handle_ = nullptr;
-        return true;
     }
 
     ClientContext::ClientContext()
@@ -48,7 +43,6 @@ namespace modbus::connect {
         if (!context || !context->handle()) {
             return false;
         }
-        // 设置当前从站地址，失败返回 false。
         return modbus_set_slave(context->handle(), slave) != -1;
     }
 
@@ -69,6 +63,7 @@ namespace modbus::connect {
 
     // 获取指定客户端上下文，不存在返回空。
     std::shared_ptr<ClientContext> ConnectionManager::Get(const ClientKey &key) const {
+
         std::shared_lock<std::shared_mutex> lock(mutex_);
         auto it = clients_.find(key);
         if (it == clients_.end()) {
@@ -78,13 +73,9 @@ namespace modbus::connect {
     }
 
     // 更新客户端上下文中的状态标记。
-    bool ConnectionManager::UpdateState(const ClientKey &key, State new_state) {
-        auto ctx = Get(key);
-        if (!ctx || !ctx->state) {
-            return false;
-        }
+    void ConnectionManager::UpdateState(const ClientKey &key, const State new_state) const {
+        const auto ctx = Get(key);
         ctx->state->store(new_state);
-        return true;
     }
 
     // 获取客户端当前状态。
@@ -99,7 +90,9 @@ namespace modbus::connect {
     // 关闭并移除指定客户端（若未指定则移除全部）。
     void ConnectionManager::Clear(const std::vector<ClientKey> *keys) {
         std::vector<ClientKey> keys_to_remove;
-        {
+
+        // 收集待移除的 keys
+        {   // 共享锁(读锁),锁定{}内的操作，多个线程可同时持有
             std::shared_lock<std::shared_mutex> lock(mutex_);
             if (keys && !keys->empty()) {
                 keys_to_remove = *keys;
@@ -113,12 +106,13 @@ namespace modbus::connect {
 
         for (const auto &key: keys_to_remove) {
             std::shared_ptr<ClientContext> ctx;
-            {
+            {   // 共享锁(写锁),锁定{}内的操作，多个线程可同时持有
                 std::unique_lock<std::shared_mutex> lock(mutex_);
                 auto it = clients_.find(key);
                 if (it == clients_.end()) {
                     continue;
                 }
+                // 移动语义： 本质是把“管理权的指针”和“引用计数控制权”原封不动地转移给新对象，同时把原对象置空。
                 ctx = std::move(it->second);
                 clients_.erase(it);
             }
@@ -126,6 +120,7 @@ namespace modbus::connect {
             if (!ctx) {
                 continue;
             }
+
             // 进入互斥区，安全断开连接并释放资源。
             std::lock_guard<std::mutex> guard(*ctx->context_mutex);
             std::string error;
@@ -155,32 +150,32 @@ namespace modbus::connect {
                                       std::string *error) {
         if (!manager) {
             if (error) {
-                *error = "connection manager is null";
+                *error = "连接管理器为空";
             }
             return false;
         }
         if (!connect_fn) {
             if (error) {
-                *error = "connect function is empty";
+                *error = "连接功能是空的";
             }
             return false;
         }
 
-        constexpr auto base_interval = std::chrono::seconds(2);
-        constexpr auto max_interval = std::chrono::seconds(30);
+        constexpr auto base_interval = std::chrono::seconds(2); // 最短重试间隔
+        constexpr auto max_interval = std::chrono::seconds(30); // 最长重试间隔
         int retry_count = 0;
 
         while (true) {
-            if (should_stop && should_stop()) {
+            if (should_stop && should_stop()) {  // 停止信号
                 if (error) {
                     *error = "stop requested";
                 }
                 return false;
             }
-
+            // 连接 error
             std::string connect_error;
-            auto outcome = connect_fn(&connect_error);
-            if (outcome) {
+            // 重连结果
+            if (auto outcome = connect_fn(&connect_error)) {
                 manager->Add({{outcome->key, std::move(outcome->context)}});
                 ems::Logger()->info("modbus.connect: connected {} after retries={}", identifier, retry_count);
                 return true;
@@ -246,7 +241,8 @@ namespace modbus::connect {
         ems::Logger()->info("modbus.connect: reconnect start {}", identifier);
 
         manager->UpdateState(client_key, State::Reconnecting);
-        std::vector<ClientKey> keys{client_key};
+
+        std::vector keys{client_key};
         manager->Clear(&keys);
 
         if (!EstablishConnectionWithRetry(identifier, connect_fn, manager, should_stop, error)) {
@@ -257,4 +253,4 @@ namespace modbus::connect {
         ems::Logger()->info("modbus.connect: reconnect success {}", identifier);
         return true;
     }
-} // namespace modbus::connect
+}

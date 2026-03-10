@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "modbus/point/point.h"
-#include "modbus/protocol/protocol.h"
+#include "modbus/protocol/parser.h"
 
 namespace modbus::protocol::tcp {
     // TCP 请求分组键：用于将点位合并为同一请求。

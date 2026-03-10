@@ -4,8 +4,8 @@
 #include <iterator>
 
 #include "logging/logging.h"
-#include "modbus/connect/rtu.h"
-#include "modbus/connect/tcp.h"
+#include "modbus/transport/rtu_channel.h"
+#include "modbus/transport/tcp_channel.h"
 
 namespace ems::launch {
     namespace {
